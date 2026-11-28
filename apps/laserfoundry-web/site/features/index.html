@@ -9,7 +9,16 @@
   <meta property="og:title" content="LaserFoundry">
   <meta property="og:description" content="Free, open-source laser engraver and cutter software for Windows, macOS, Linux and your browser.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://stitchfoundry.github.io/laserfoundry/features/img/design.png">
+  <meta property="og:url" content="https://laserfoundry.app/features/">
+  <meta property="og:image" content="https://laserfoundry.app/features/img/design.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="LaserFoundry: lay out artwork, set speed and power per colour, preview the cut path, send it to your laser.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LaserFoundry: free laser engraving and cutting software">
+  <meta name="twitter:description" content="Lay out artwork, set speed and power per colour, preview the cut path, then send it to your laser. Free and open source.">
+  <meta name="twitter:image" content="https://laserfoundry.app/features/img/design.png">
+  <meta name="twitter:image:alt" content="LaserFoundry: lay out artwork, set speed and power per colour, preview the cut path, send it to your laser.">
   <!-- The mark: a laser beam hitting a cut line on a dark tile (original artwork, the same as the application icon). -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1f24'/%3E%3Cpath d='M16 3v13' stroke='%23ff5a36' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='18' r='3.2' fill='%23ffd166'/%3E%3Cpath d='M5 25h22' stroke='%2373c6ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>
@@ -60,6 +69,36 @@
     footer p { margin: 6px 0; }
     .skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: var(--accent-text); padding: 8px 14px; z-index: 10; }
     .skip:focus { left: 8px; top: 8px; }
+    .hero-shot { margin: 30px auto 0; max-width: 1000px; }
+    .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+    .demo fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+    .demo legend { font-weight: 650; margin-bottom: 8px; padding: 0; }
+    .demo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .demo label.pick { border: 2px solid var(--line); border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 600; }
+    .demo input:checked + label.pick { border-color: var(--accent); }
+    .demo input:focus-visible + label.pick { outline: 3px solid var(--link); outline-offset: 2px; }
+    .demo .out { display: none; gap: 20px; align-items: center; flex-wrap: wrap; width: 100%; margin-top: 14px; }
+    #m-ply:checked ~ .ply, #m-acr:checked ~ .acr, #m-lea:checked ~ .lea, #m-pap:checked ~ .pap { display: flex; }
+    .demo svg.path { width: 220px; height: 150px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+    .demo .cut { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 520; stroke-dashoffset: 0; }
+    .demo .facts { margin: 0; flex: 1 1 240px; }
+    .demo .facts dt { color: var(--muted); font-size: 14px; }
+    .demo .facts dd { margin: 0 0 8px; font-size: 20px; font-weight: 650; }
+    .demo .warn { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+    @media (prefers-reduced-motion: no-preference) {
+      .demo .cut { animation: trace var(--t) linear infinite; }
+      @keyframes trace { from { stroke-dashoffset: 520; } 70%, to { stroke-dashoffset: 0; } }
+      @supports (animation-timeline: view()) {
+        .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+        @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+      }
+    }
+    .steps { counter-reset: s; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+    .steps li::before { content: counter(s); display: block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-weight: 700; margin-bottom: 8px; }
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; margin: 0 0 10px; }
+    summary { cursor: pointer; font-weight: 650; }
+    details p { margin: 8px 0 2px; color: var(--muted); }
     :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
   </style>
 </head>
@@ -72,6 +111,7 @@
         LaserFoundry
       </a>
       <nav aria-label="Page sections">
+        <a href="#demo">Try a material</a>
         <a href="#screens">Screenshots</a>
         <a href="#features">Features</a>
         <a href="#machines">Machines</a>
@@ -86,25 +126,46 @@
         <h1>Laser engraving and cutting software, free and open</h1>
         <p class="lead">Lay out your artwork, give each colour its own speed and power, preview the toolpath, and send it to your machine. One engine drives the desktop app, the command line and your browser.</p>
         <div class="buttons">
-          <a class="button primary" href="../">Try it in your browser</a>
-          <a class="button secondary" href="https://github.com/StitchFoundry/laserfoundry/releases">Download for Windows, macOS or Linux</a>
+          <a class="button primary" href="../">Open the app</a>
+          <a class="button secondary" href="https://github.com/StitchFoundry/laserfoundry/releases">Download</a>
         </div>
+        <figure class="hero-shot"><img src="img/design.png" width="1440" height="900" alt="The LaserFoundry window with a name plaque laid out: each colour is a layer with its own speed and power, listed in the side panel.">
+          <figcaption>A real layout in the real app, with per-colour speed and power on the right.</figcaption></figure>
         <p class="note"><strong>An early release.</strong> The whole pipeline works and is well tested, but everything that talks to a machine has so far been tried only against a built-in simulator, not on real hardware. Start with a laser-off test and a scrap of material; the <a href="https://github.com/StitchFoundry/laserfoundry/blob/main/docs/hardware-bringup.md">bring-up guide</a> walks through it.</p>
       </div>
+
+      <section id="demo" class="reveal" aria-labelledby="demo-h">
+        <h2 id="demo-h">Try a material</h2>
+        <p class="sub">Pick a material to see an example of how a layer might be set up, and how its cut path is traced. These are made-up starting points to show the idea: not tested on your machine, and not a promise that any setting is safe.</p>
+        <div class="demo">
+          <fieldset>
+            <legend>Material</legend>
+            <input type="radio" name="m" id="m-ply" checked><label class="pick" for="m-ply">Plywood</label>
+            <input type="radio" name="m" id="m-acr"><label class="pick" for="m-acr">Acrylic</label>
+            <input type="radio" name="m" id="m-lea"><label class="pick" for="m-lea">Leather</label>
+            <input type="radio" name="m" id="m-pap"><label class="pick" for="m-pap">Paper</label>
+            <div class="out ply" style="--t:6s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Slow, several passes</dd><dt>Example power</dt><dd>High</dd></dl></div>
+            <div class="out acr" style="--t:7s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Slow</dd><dt>Example power</dt><dd>High</dd></dl></div>
+            <div class="out lea" style="--t:4s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Medium</dd><dt>Example power</dt><dd>Medium</dd></dl></div>
+            <div class="out pap" style="--t:2s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Fast</dd><dt>Example power</dt><dd>Low</dd></dl></div>
+          </fieldset>
+          <p class="warn"><strong>Example only.</strong> Start with a laser-off test and a scrap of material, then use the material test grid in the app to find what works on your machine.</p>
+        </div>
+      </section>
 
       <section id="screens" aria-labelledby="screens-h">
         <h2 id="screens-h">See it work</h2>
         <p class="sub">Screenshots of the desktop app. The browser version has the same design, preview and G-code tools.</p>
         <figure>
-          <img src="img/design.png" width="1440" height="900" alt="The LaserFoundry window showing a rounded name plaque with four mounting holes, the words LASER FOUNDRY in a single-line font, a star selected with its size shown in the side panel, and a hexagon and a rounded box below. A colour-coded layer list with speed and power settings is on the right.">
+          <img loading="lazy" decoding="async" src="img/design.png" width="1440" height="900" alt="The LaserFoundry window showing a rounded name plaque with four mounting holes, the words LASER FOUNDRY in a single-line font, a star selected with its size shown in the side panel, and a hexagon and a rounded box below. A colour-coded layer list with speed and power settings is on the right.">
           <figcaption><strong>Design.</strong> Draw or import shapes, text and pictures. Each colour is a layer with its own mode, speed, power, passes and fill settings, shown beside the drawing.</figcaption>
         </figure>
         <figure>
-          <img src="img/preview.png" width="1440" height="900" alt="The same plaque with the toolpath preview switched on: the star and the circle are filled with blue scan lines, and a bar under the drawing shows the time for each layer: cut two minutes fifty-nine seconds, engrave one minute thirty-eight, score twenty-five seconds.">
+          <img loading="lazy" decoding="async" src="img/preview.png" width="1440" height="900" alt="The same plaque with the toolpath preview switched on: the star and the circle are filled with blue scan lines, and a bar under the drawing shows the time for each layer: cut two minutes fifty-nine seconds, engrave one minute thirty-eight, score twenty-five seconds.">
           <figcaption><strong>Preview before you cut.</strong> Play the job back, see engraving fills as the laser will draw them, and read the estimated time for each layer. The estimate follows your machine's acceleration, not just its top speed.</figcaption>
         </figure>
         <figure>
-          <img src="img/nest.png" width="1440" height="900" alt="Twelve cut-outs of different shapes, among them rectangles, ellipses, stars, a hexagon, a triangle and a pentagon, packed tightly into the work area with even gaps and some turned to fit.">
+          <img loading="lazy" decoding="async" src="img/nest.png" width="1440" height="900" alt="Twelve cut-outs of different shapes, among them rectangles, ellipses, stars, a hexagon, a triangle and a pentagon, packed tightly into the work area with even gaps and some turned to fit.">
           <figcaption><strong>Nest parts into the material.</strong> One command packs a mixed set of parts into the bed, turning them to fit, working around shapes already there, using the space inside holes, and spilling over onto extra sheets when a sheet is full.</figcaption>
         </figure>
       </section>
@@ -184,6 +245,38 @@
           </tbody>
         </table>
         <p class="sub">Camera support is being built. <a href="https://github.com/StitchFoundry/laserfoundry/blob/main/docs/recommended-cameras.md">Which webcam to get</a>.</p>
+      </section>
+
+      <section id="who" class="reveal" aria-labelledby="who-h">
+        <h2 id="who-h">Who it is for</h2>
+        <p class="sub">Makers with a hobby diode or CO2 laser who want to go from a drawing to a finished part without juggling several programs. Small workshops that cut and engrave the same designs again and again. People who like tools they can read, script and check.</p>
+      </section>
+
+      <section id="how" class="reveal" aria-labelledby="how-h">
+        <h2 id="how-h">How it works</h2>
+        <ol class="steps">
+          <li><strong>Lay out.</strong> Draw, or bring in SVG, DXF and pictures, and give each colour its speed and power.</li>
+          <li><strong>Preview.</strong> Play the job back and read the time for each layer before anything moves.</li>
+          <li><strong>Send.</strong> Run it on your machine over a serial link, or save the G-code.</li>
+        </ol>
+      </section>
+
+      <section id="cost" class="reveal" aria-labelledby="cost-h">
+        <h2 id="cost-h">What it costs</h2>
+        <p class="sub">Nothing: LaserFoundry is free software under the MIT or Apache-2.0 licence. The optional AI help uses a Foundry account and credits.</p>
+      </section>
+
+      <section id="faq" class="reveal" aria-labelledby="faq-h">
+        <h2 id="faq-h">Questions</h2>
+        <details><summary>Does it run on my machine?</summary><p>GRBL is the main target. The table above shows each controller and how far it has been tested.</p></details>
+        <details><summary>Do I need to install anything?</summary><p>No: the browser version needs nothing. Desktop downloads for Windows, macOS and Linux are on the releases page.</p></details>
+        <details><summary>Is it safe to run a job straight away?</summary><p>Start with a laser-off test and a scrap of material. The <a href="https://github.com/StitchFoundry/laserfoundry/blob/main/docs/hardware-bringup.md">bring-up guide</a> walks through it.</p></details>
+        <details><summary>Where does my work go?</summary><p>It stays on your computer. Nothing is sent anywhere unless you choose the optional AI help or publish to MakerFoundry.</p></details>
+      </section>
+
+      <section id="family" class="reveal" aria-labelledby="family-h">
+        <h2 id="family-h">All Foundry apps</h2>
+        <p class="sub"><a href="https://makerfoundry.app">MakerFoundry</a>, where makers share and sell designs, and <a href="https://github.com/StitchFoundry">StitchFoundry on GitHub</a>.</p>
       </section>
 
       <section id="get" aria-labelledby="get-h">
