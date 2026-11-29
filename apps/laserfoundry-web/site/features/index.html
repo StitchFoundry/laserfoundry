@@ -78,7 +78,7 @@
     .demo input:checked + label.pick { border-color: var(--accent); }
     .demo input:focus-visible + label.pick { outline: 3px solid var(--link); outline-offset: 2px; }
     .demo .out { display: none; gap: 20px; align-items: center; flex-wrap: wrap; width: 100%; margin-top: 14px; }
-    #m-ply:checked ~ .ply, #m-acr:checked ~ .acr, #m-lea:checked ~ .lea, #m-pap:checked ~ .pap { display: flex; }
+    #m-mark:checked ~ .mark, #m-eng:checked ~ .eng, #m-cut:checked ~ .cut1, #m-multi:checked ~ .multi { display: flex; }
     .demo svg.path { width: 220px; height: 150px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
     .demo .cut { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 520; stroke-dashoffset: 0; }
     .demo .facts { margin: 0; flex: 1 1 240px; }
@@ -111,7 +111,7 @@
         LaserFoundry
       </a>
       <nav aria-label="Page sections">
-        <a href="#demo">Try a material</a>
+        <a href="#demo">Try a starter</a>
         <a href="#screens">Screenshots</a>
         <a href="#features">Features</a>
         <a href="#machines">Machines</a>
@@ -135,19 +135,19 @@
       </div>
 
       <section id="demo" class="reveal" aria-labelledby="demo-h">
-        <h2 id="demo-h">Try a material</h2>
-        <p class="sub">Pick a material to see an example of how a layer might be set up, and how its cut path is traced. These are made-up starting points to show the idea: not tested on your machine, and not a promise that any setting is safe.</p>
+        <h2 id="demo-h">Try a starting point</h2>
+        <p class="sub">The app ships generic starting points named for what they do, not for a material, because how a sheet responds depends on your laser, its optics and the material. Pick one to see its speed and power as the app lists them, and how its path is traced. They are first guesses to refine with a test grid: not tested on your machine, and not a promise that any setting is safe.</p>
         <div class="demo">
           <fieldset>
-            <legend>Material</legend>
-            <input type="radio" name="m" id="m-ply" checked><label class="pick" for="m-ply">Plywood</label>
-            <input type="radio" name="m" id="m-acr"><label class="pick" for="m-acr">Acrylic</label>
-            <input type="radio" name="m" id="m-lea"><label class="pick" for="m-lea">Leather</label>
-            <input type="radio" name="m" id="m-pap"><label class="pick" for="m-pap">Paper</label>
-            <div class="out ply" style="--t:6s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Slow, several passes</dd><dt>Example power</dt><dd>High</dd></dl></div>
-            <div class="out acr" style="--t:7s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Slow</dd><dt>Example power</dt><dd>High</dd></dl></div>
-            <div class="out lea" style="--t:4s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Medium</dd><dt>Example power</dt><dd>Medium</dd></dl></div>
-            <div class="out pap" style="--t:2s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>Fast</dd><dt>Example power</dt><dd>Low</dd></dl></div>
+            <legend>Starting point</legend>
+            <input type="radio" name="m" id="m-mark" checked><label class="pick" for="m-mark">Light mark</label>
+            <input type="radio" name="m" id="m-eng"><label class="pick" for="m-eng">Engrave (fill)</label>
+            <input type="radio" name="m" id="m-cut"><label class="pick" for="m-cut">Thin cut</label>
+            <input type="radio" name="m" id="m-multi"><label class="pick" for="m-multi">Multi-pass cut</label>
+            <div class="out mark" style="--t:3s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>3000 mm/min</dd><dt>Example power</dt><dd>5% to 15%, 1 pass</dd></dl></div>
+            <div class="out eng" style="--t:3s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>3000 mm/min</dd><dt>Example power</dt><dd>10% to 35%, 1 pass</dd></dl></div>
+            <div class="out cut1" style="--t:6s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>600 mm/min</dd><dt>Example power</dt><dd>40% to 90%, 1 pass</dd></dl></div>
+            <div class="out multi" style="--t:8s"><svg class="path" viewBox="0 0 220 150" role="img" aria-label="Cut path: a rounded rectangle with a circle, traced in one pass"><path class="cut" pathLength="520" d="M34 20H186Q200 20 200 34V116Q200 130 186 130H34Q20 130 20 116V34Q20 20 34 20ZM130 75a20 20 0 1 0 40 0a20 20 0 1 0-40 0"/></svg><dl class="facts"><dt>Example speed</dt><dd>900 mm/min</dd><dt>Example power</dt><dd>50% to 100%, 4 passes</dd></dl></div>
           </fieldset>
           <p class="warn"><strong>Example only.</strong> Start with a laser-off test and a scrap of material, then use the material test grid in the app to find what works on your machine.</p>
         </div>
