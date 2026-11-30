@@ -125,7 +125,12 @@ impl Worker {
             s.fire_latched |= latch;
         });
         self.log(format!("fire off: {why}"));
-        self.send_immediate(FIRE_OFF_LINE.into())
+        let sent = self.send_immediate(FIRE_OFF_LINE.into());
+        if sent.is_err() {
+            // `fire_started` is already clear, so `fail_io` would not try this: a soft reset switches the laser off too.
+            let _ = self.stop_machine();
+        }
+        sent
     }
 }
 
@@ -280,6 +285,45 @@ mod tests {
             link.jog(5.0, 0.0, 1000.0).unwrap();
             settle(&link);
             assert_eq!(sent(&wire), vec!["M3 S10", "M5 S0", "$J=G91 G21 X5 F1000"]);
+        }
+    }
+
+    mod lost_writes {
+        use super::*;
+
+        #[test]
+        fn a_failed_off_line_falls_back_to_a_soft_reset() {
+            // Issue #209: the off line's write failing used to give up on the port without the reset every other path tries.
+            let wire = Arc::new(Mutex::new(Wire::default()));
+            let link = Link::connect_inline_with(Box::new(FailsOff(Arc::clone(&wire))), Protocol::Grbl);
+            reply(&wire, "<Idle|MPos:0.000,0.000,0.000|FS:0,0>");
+            reply(&wire, "$30=1000");
+            reply(&wire, "$32=1");
+            settle(&link);
+            link.fire_on(1.0).unwrap();
+            settle(&link);
+            assert_eq!(sent(&wire), vec!["M3 S10"]);
+            link.fire_off().unwrap();
+            settle(&link);
+            assert!(wire.lock().unwrap().written.contains(&realtime::SOFT_RESET), "the laser must not be left on");
+            assert!(!link.is_firing());
+        }
+    }
+
+    /// A GRBL link whose writes of the off line fail, as a port that times out mid-write would; everything else goes through.
+    struct FailsOff(Arc<Mutex<Wire>>);
+
+    impl Transport for FailsOff {
+        fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
+            if bytes.starts_with(FIRE_OFF_LINE.as_bytes()) {
+                return Err(io::Error::new(io::ErrorKind::TimedOut, "write timed out"));
+            }
+            self.0.lock().unwrap().written.extend_from_slice(bytes);
+            Ok(())
+        }
+
+        fn read_line(&mut self, _: Duration) -> io::Result<Option<String>> {
+            Ok(self.0.lock().unwrap().replies.pop_front())
         }
     }
 
