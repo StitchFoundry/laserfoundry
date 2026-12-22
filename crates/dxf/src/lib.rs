@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use kurbo::{Affine, Arc, Shape, SvgArc, Vec2};
+use kurbo::{Affine, Arc, PathEl, Shape, SvgArc, Vec2};
 use laserfoundry_geom::{BezPath, MAX_ELLIPSE_RADIUS, Point, bounds_of_polylines, curve_tolerance, ellipse_path, flatten};
 use thiserror::Error;
 
@@ -16,6 +16,11 @@ pub const MAX_ENTITIES: usize = 500_000;
 pub const MAX_IMPORT_SPLINE_WORK: usize = 1_000_000_000;
 /// Most path elements one import may produce, so blocks inserted many times cannot exhaust memory.
 pub const MAX_PATH_ELEMENTS: usize = 10_000_000;
+/// Largest coordinate kept, mm from the drawing's origin (1 km). A path with a point beyond it, or not finite, is skipped
+/// and counted under [`OUT_OF_RANGE`], so the document (and a project saved from it) never holds infinite or NaN numbers.
+pub const MAX_COORD_MM: f64 = 1.0e6;
+/// The `skipped` key for paths dropped because a coordinate was out of range.
+pub const OUT_OF_RANGE: &str = "out of range";
 
 #[derive(Debug, Error, PartialEq)]
 pub enum DxfError {
@@ -69,6 +74,11 @@ pub fn import_dxf(data: &[u8]) -> Result<DxfImport, DxfError> {
     for p in &mut paths {
         p.path.apply_affine(flip);
     }
+    let before = paths.len();
+    paths.retain(|p| in_range(&p.path));
+    if paths.len() < before {
+        *skipped.entry(OUT_OF_RANGE.to_string()).or_default() += before - paths.len();
+    }
     let all: Vec<_> = paths.iter().flat_map(|p| flatten(&p.path, 0.05)).collect();
     let (width_mm, height_mm) = match bounds_of_polylines(&all) {
         Some(b) => {
@@ -81,6 +91,19 @@ pub fn import_dxf(data: &[u8]) -> Result<DxfImport, DxfError> {
         None => (0.0, 0.0),
     };
     Ok(DxfImport { paths, width_mm, height_mm, skipped })
+}
+
+/// Whether every point of `path` (control points included) is finite and within [`MAX_COORD_MM`] of the origin.
+fn in_range(path: &BezPath) -> bool {
+    path.elements().iter().all(|el| {
+        let ok = |p: &Point| p.x.abs() <= MAX_COORD_MM && p.y.abs() <= MAX_COORD_MM;
+        match el {
+            PathEl::MoveTo(a) | PathEl::LineTo(a) => ok(a),
+            PathEl::QuadTo(a, b) => ok(a) && ok(b),
+            PathEl::CurveTo(a, b, c) => ok(a) && ok(b) && ok(c),
+            PathEl::ClosePath => true,
+        }
+    })
 }
 
 /// Entities from `from` up to the end of the section, with POLYLINE vertices left as separate entities.
@@ -689,6 +712,22 @@ mod tests {
             // An ordinary big arc still draws.
             let imp = import_dxf(dxf("0\nARC\n10\n0\n20\n0\n40\n5000\n50\n0\n51\n90\n", 4).as_bytes()).unwrap();
             assert!(imp.paths[0].path.elements().len() > 2);
+        }
+
+        #[test]
+        fn coordinates_that_overflow_in_mm_are_skipped_so_the_output_stays_finite() {
+            // Regression (#224): these imported as infinite or NaN points, and a project holding them saved but could not be opened.
+            for (src, units) in [
+                ("0\nLINE\n10\n0\n20\n0\n11\n1e308\n21\n0\n", 1),
+                ("0\nLINE\n10\n-1e308\n20\n0\n11\n1e308\n21\n0\n", 4),
+                ("0\nSPLINE\n71\n1\n40\n0\n40\n0\n40\n1\n40\n1\n10\n1e300\n20\n0\n41\n1e300\n10\n0\n20\n0\n41\n1\n", 4),
+            ] {
+                let imp = import_dxf(dxf(&format!("{src}0\nLINE\n10\n0\n20\n0\n11\n10\n21\n5\n"), units).as_bytes()).unwrap();
+                let finite = imp.paths.iter().flat_map(|p| p.path.elements().iter().flat_map(|el| el.end_point())).all(|p| p.is_finite());
+                assert!(finite && imp.width_mm.is_finite() && imp.height_mm.is_finite(), "{src}");
+                assert_eq!(imp.paths.len(), 1, "only the ordinary line is kept: {src}");
+                assert_eq!(imp.skipped.get(OUT_OF_RANGE), Some(&1), "{src}");
+            }
         }
 
         /// A clamped uniform cubic spline with `n` control points along a zigzag.
