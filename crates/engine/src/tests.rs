@@ -2598,6 +2598,22 @@ mod file_tests {
     }
 
     #[test]
+    fn a_dxf_with_out_of_range_coordinates_still_saves_a_project_that_opens() {
+        // Regression (#224): the huge line imported as infinite points, which saved as `null` and made the project unopenable.
+        let dir = std::env::temp_dir().join(format!("lf-engine-dxf-range-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("p.laserfoundry");
+        let entities = "0\nLINE\n10\n0\n20\n0\n11\n10\n21\n10\n0\nLINE\n10\n-1e308\n20\n0\n11\n1e308\n21\n0\n";
+        let mut s = Session::new();
+        s.execute("file.import_dxf", &json!({"data": format!("0\nSECTION\n2\nENTITIES\n{entities}0\nENDSEC\n0\nEOF\n")})).unwrap();
+        s.execute("file.save", &json!({"path": path})).unwrap();
+        let mut t = Session::new();
+        t.execute("file.open", &json!({"path": path})).unwrap();
+        assert_eq!(t.doc.shapes.len(), 1, "the ordinary line survives the round trip");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn autosave_leaves_the_document_state_alone_and_recover_reopens_it_as_unsaved() {
         let dir = std::env::temp_dir().join(format!("lf-engine-recover-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
