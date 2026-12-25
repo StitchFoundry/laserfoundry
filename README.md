@@ -57,6 +57,11 @@ Serial ports use the `serialport` crate without `libudev`; you may need to be in
 > never leave a running machine unattended, and wear appropriate eye protection. This software is
 > provided without warranty (see the licences).
 
+**Fire button** (focusing and aiming, GRBL in laser mode only, desktop app): off until you tick "Enable Fire button" on the last
+step of **Machine settings…**, and it asks you to confirm the safety points once. It then sits under Move: hold it to fire at 1 %
+power (5 % at most), let go to stop; it also stops by itself after 10 seconds. Esc while firing, or the Stop beside it,
+soft-resets the controller. It has not been tried on a real laser.
+
 ## Design
 
 A layered Rust workspace, "everything is a command", no panics in shipped code, and a thin UI.
