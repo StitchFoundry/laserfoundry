@@ -255,6 +255,7 @@ pub(crate) fn save(app: &mut LaserFoundryApp) -> bool {
     if app.run("machine.set", json!({ "name": name })).is_none() {
         return false;
     }
+    crate::fire_ui::renamed(app);
     finish(app);
     app.say(tr("Machine saved"));
     true
@@ -522,6 +523,7 @@ fn save_step(app: &mut LaserFoundryApp, ui: &mut egui::Ui) {
         ui.add(egui::TextEdit::singleline(&mut app.wizard.name).desired_width(220.0));
     });
     ui.weak(tr("The machine is kept in your project. A list of machines comes later."));
+    crate::fire_ui::settings(app, ui);
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         if ui.button(tr("Back")).clicked() {

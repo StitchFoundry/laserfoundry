@@ -4,6 +4,7 @@
 mod canvas;
 mod control_box;
 mod crop_ui;
+mod fire_ui;
 mod font_ui;
 mod geometry;
 mod head_ui;
@@ -157,6 +158,7 @@ pub struct LaserFoundryApp {
     /// Latest state of the machine link, refreshed once per frame.
     snap: Option<Snapshot>,
     control_box: control_box::ControlBox,
+    fire: fire_ui::Fire,
     last_job: Option<JobState>,
     console_input: String,
     /// The text being typed in the inspector (committed when the box loses focus).
@@ -390,6 +392,7 @@ impl LaserFoundryApp {
             link: None,
             snap: None,
             control_box: control_box::ControlBox::new(),
+            fire: Default::default(),
             last_job: None,
             console_input: String::new(),
             text_buffer: None,
@@ -508,6 +511,7 @@ impl LaserFoundryApp {
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         self.apply_theme(ui.ctx());
         tablet::begin_frame(self, ui.ctx());
+        fire_ui::begin_frame(self, ui.ctx());
         self.apply_translation_font(ui.ctx());
         self.poll_link(ui.ctx());
         self.autosave_tick(ui.ctx());
@@ -545,6 +549,7 @@ impl LaserFoundryApp {
         control_box::show(self, ui.ctx());
         self.dialogs(ui.ctx());
         self.ai_windows(ui.ctx());
+        fire_ui::end_frame(self, ui.ctx());
     }
 
     /// Loads the saved translation, if there is one. A damaged file is reported and ignored.

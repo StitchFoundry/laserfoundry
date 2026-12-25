@@ -516,6 +516,7 @@ fn laser(app: &mut LaserFoundryApp, ui: &mut egui::Ui) {
     job_controls(app, ui);
     if app.link.is_some() {
         jog_pad(app, ui);
+        crate::fire_ui::section(app, ui);
         crate::settings_ui::section(app, ui);
         console(app, ui);
     }
