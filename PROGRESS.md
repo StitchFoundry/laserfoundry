@@ -6,3 +6,6 @@ Progress lives in [`ROADMAP.md`](ROADMAP.md) (stage and dated log); the ranked w
 
 2026-12-30 nightly sweep: main green (`cargo xtask ci`); `cargo audit` found zbus/zvariant advisories, filed as #236 and fixed here by a lock-file update.
 Left: the unmaintained zbus_names/zvariant warnings (no fixed release yet).
+
+2026-12-31 nightly sweep: main green (`cargo xtask ci`), `cargo audit` clean apart from the known unmaintained warnings; filed #238 (serial line buffer) and fixed it here.
+Left: the browser serial inbox can still cut the start of a line when it overflows.
