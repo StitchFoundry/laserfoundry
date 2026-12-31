@@ -6,3 +6,6 @@ Progress lives in [`ROADMAP.md`](ROADMAP.md) (stage and dated log); the ranked w
 
 2026-12-30 nightly sweep: main green (`cargo xtask ci`); `cargo audit` found zbus/zvariant advisories, filed as #236 and fixed here by a lock-file update.
 Left: the unmaintained zbus_names/zvariant warnings (no fixed release yet).
+
+2026-12-31: issue 227, the red macOS Desktop job (run of 12-22) was a one-off runner cancel: later `main` runs passed (12-23, 12-30), so no code change.
+Left: nothing; if it repeats, a timeout or retry on that job is a workflow change (needs-review).
