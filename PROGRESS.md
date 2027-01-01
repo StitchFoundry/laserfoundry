@@ -9,3 +9,6 @@ Left: the unmaintained zbus_names/zvariant warnings (no fixed release yet).
 
 2026-12-31: issue 227, the red macOS Desktop job (run of 12-22) was a one-off runner cancel: later `main` runs passed (12-23, 12-30), so no code change.
 Left: nothing; if it repeats, a timeout or retry on that job is a workflow change (needs-review).
+
+2027-01-01 nightly sweep: main green (`cargo xtask ci`); `cargo audit` flagged zbus 5.19.2 (RUSTSEC-2026-0752), filed as #241 and fixed here by a lock-file update to 5.19.3.
+Left: the unmaintained zbus_names/zvariant warnings (no fixed release yet).
