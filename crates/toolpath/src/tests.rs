@@ -484,6 +484,40 @@ mod image_tests {
     }
 
     #[test]
+    fn bidirectional_rows_burn_the_same_places_as_one_way_rows() {
+        // An uneven pattern, so a row that came out mirrored or shifted by a cell would show.
+        let row = [0, 255, 0, 0, 255, 255, 255, 0];
+        let mut doc = image_doc(row.repeat(4), 8, 4);
+        doc.shapes[0].transform = Affine::translate((20.0, 20.0));
+        let burns = |doc: &mut Document, bidirectional: bool| {
+            if let Some(l) = doc.layer_mut(0) {
+                l.bidirectional = bidirectional;
+            }
+            burned_spans(&plan(doc).unwrap().ops[0].moves)
+        };
+        let one_way = burns(&mut doc, false);
+        let both_ways = burns(&mut doc, true);
+        let expected: Vec<(f64, f64, f64, f64)> =
+            [20.5, 21.5, 22.5, 23.5].iter().flat_map(|y| [(20.0, 21.0), (22.0, 24.0), (27.0, 28.0)].map(|(a, b)| (*y, a, b, 100.0))).collect();
+        assert_eq!(one_way, expected);
+        assert_eq!(both_ways, expected);
+    }
+
+    #[test]
+    fn gray_levels_map_between_min_and_max_power_and_white_gaps_stay_off() {
+        let mut doc = image_doc(vec![0, 255, 51, 204], 4, 1);
+        doc.shapes[0].transform = Affine::translate((20.0, 20.0));
+        if let Some(l) = doc.layer_mut(0) {
+            l.dither = laserfoundry_doc::Dither::Grayscale;
+            l.min_power = 20.0;
+            l.max_power = 60.0;
+        }
+        // The white cell is missing from the list: it must not burn at the minimum power.
+        let spans = burned_spans(&plan(&doc).unwrap().ops[0].moves);
+        assert_eq!(spans, vec![(20.5, 20.0, 21.0, 60.0), (20.5, 22.0, 23.0, 52.0), (20.5, 23.0, 24.0, 28.0)]);
+    }
+
+    #[test]
     fn oversized_raster_is_refused() {
         let mut doc = image_doc(vec![0; 4], 2, 2);
         if let Some(l) = doc.layer_mut(0) {
@@ -585,6 +619,22 @@ mod image_tests {
         let half = dither(&vec![128.0; 48 * 48], 48, 48, Dither::Halftone);
         let rows_with_both = (0..48).filter(|y| half[y * 48..(y + 1) * 48].contains(&1.0) && half[y * 48..(y + 1) * 48].contains(&0.0)).count();
         assert!(rows_with_both > 40, "dots, not a solid fill: {rows_with_both}");
+    }
+
+    /// What the moves burn, as (y, left x, right x, power), top to bottom and left to right.
+    fn burned_spans(moves: &[Move]) -> Vec<(f64, f64, f64, f64)> {
+        let mut at = Point::new(0.0, 0.0);
+        let mut spans = Vec::new();
+        for m in moves {
+            if let Move::Cut { to, power } = m
+                && *power > 0.0
+            {
+                spans.push((to.y, at.x.min(to.x), at.x.max(to.x), *power));
+            }
+            at = m.target();
+        }
+        spans.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        spans
     }
 }
 

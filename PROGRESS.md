@@ -9,3 +9,6 @@ Left: the unmaintained zbus_names/zvariant warnings (no fixed release yet).
 
 2026-12-31: issue 227, the red macOS Desktop job (run of 12-22) was a one-off runner cancel: later `main` runs passed (12-23, 12-30), so no code change.
 Left: nothing; if it repeats, a timeout or retry on that job is a workflow change (needs-review).
+
+2027-01-01 nightly maintenance: queue empty, `cargo xtask ci` green and three more test runs passed; added tests for bidirectional picture rows and min/max gray power.
+Left: tests only; the Audit failure on `main` (#241) has its fix waiting in PR #242.
