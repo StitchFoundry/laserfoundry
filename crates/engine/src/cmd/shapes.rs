@@ -176,9 +176,20 @@ fn star(s: &mut Session, params: &Value) -> Result<Value, EngineError> {
 }
 
 fn add(s: &mut Session, name: &str, layer: Option<LayerId>, path: BezPath) -> Result<Value, EngineError> {
-    let id = s.doc.add_shape(Shape::path(name, layer.unwrap_or(0), path));
+    let layer = layer.unwrap_or(0);
+    existing_layer(s, layer)?;
+    let id = s.doc.add_shape(Shape::path(name, layer, path));
     s.selection = vec![id];
     Ok(json!({ "id": id }))
+}
+
+/// Refuses a layer the document does not have: a shape on one would be left out of the job, and
+/// moved to the first layer (and cut there) when the project is next opened.
+pub(super) fn existing_layer(s: &Session, layer: LayerId) -> Result<(), EngineError> {
+    match s.doc.layer(layer) {
+        Some(_) => Ok(()),
+        None => Err(EngineError::NotFound(format!("layer {layer} does not exist"))),
+    }
 }
 
 pub(super) fn finite(values: &[f64]) -> Result<(), EngineError> {
