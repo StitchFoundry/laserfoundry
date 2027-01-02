@@ -1545,6 +1545,70 @@ mod import_tests {
     }
 
     #[test]
+    fn saving_gcode_writes_the_same_program_as_job_gcode_and_changes_nothing() {
+        let dir = std::env::temp_dir().join(format!("lf-engine-gcodeout-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("job.gcode");
+        let mut s = Session::new();
+        s.execute("shape.rectangle", &json!({"x": 10, "y": 20, "width": 30, "height": 15})).unwrap();
+        for start_from in ["absolute", "current_position"] {
+            s.execute("job.set_origin", &json!({"start_from": start_from})).unwrap();
+            let expected = s.execute("job.gcode", &json!({"include": true})).unwrap()["gcode"].as_str().unwrap().to_string();
+            let before = (s.doc.clone(), s.revision, s.dirty);
+            let v = s.execute("file.export_gcode", &json!({"path": file})).unwrap();
+            let written = std::fs::read_to_string(&file).unwrap();
+            assert_eq!(written, expected, "{start_from}");
+            assert_eq!(v["bytes"].as_u64(), Some(written.len() as u64), "{start_from}");
+            assert_eq!((s.doc.clone(), s.revision, s.dirty), before, "saving G-code is not an edit");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_refused_job_writes_no_gcode_file_and_leaves_an_older_one_alone() {
+        let dir = std::env::temp_dir().join(format!("lf-engine-gcoderefuse-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (fresh, old) = (dir.join("new.gcode"), dir.join("old.gcode"));
+        std::fs::write(&old, "previous program\n").unwrap();
+        let refused = |s: &mut Session, why: &str| {
+            for file in [&fresh, &old] {
+                assert!(s.execute("file.export_gcode", &json!({"path": file})).is_err(), "{why}");
+            }
+            assert!(!fresh.exists(), "{why}: no file is created");
+            assert_eq!(std::fs::read_to_string(&old).unwrap(), "previous program\n", "{why}");
+        };
+
+        for (x, y) in [(-1.0, 10.0), (10.0, -1.0), (100_000.0, 10.0), (10.0, 100_000.0)] {
+            let mut t = Session::new();
+            t.execute("shape.rectangle", &json!({"x": x, "y": y, "width": 20, "height": 10})).unwrap();
+            refused(&mut t, &format!("outside the bed at {x},{y}"));
+        }
+
+        let mut s = Session::new();
+        s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 10})).unwrap();
+        assert!(s.execute("file.export_gcode", &json!({})).is_err(), "a path is needed");
+        assert!(s.execute("file.export_gcode", &json!({"path": dir.join("no/such/dir/x.gcode")})).is_err());
+        assert!(s.execute("file.export_gcode", &json!({"path": dir})).is_err(), "a folder is not a file");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn saving_gcode_with_nothing_to_cut_never_writes_a_cutting_move() {
+        let file = std::env::temp_dir().join(format!("lf-engine-gcodenothing-{}.gcode", std::process::id()));
+        let mut hidden = Session::new();
+        hidden.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 10})).unwrap();
+        hidden.execute("layer.set", &json!({"id": 0, "output": false})).unwrap();
+        for (mut s, why) in [(Session::new(), "empty document"), (hidden, "every layer has output off")] {
+            // Whether this is refused or writes an empty program, no file may move the head with the beam on.
+            if s.execute("file.export_gcode", &json!({"path": file})).is_ok() {
+                let program = std::fs::read_to_string(&file).unwrap();
+                assert!(!program.lines().any(|l| l.starts_with("G1")), "{why}: {program}");
+                std::fs::remove_file(&file).unwrap();
+            }
+        }
+    }
+
+    #[test]
     fn tracing_by_colour_makes_a_shape_per_palette_colour_and_needs_a_coloured_picture() {
         let dir = std::env::temp_dir().join(format!("lf-engine-colours-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
