@@ -12,3 +12,6 @@ Left: nothing; if it repeats, a timeout or retry on that job is a workflow chang
 
 2027-01-01 nightly maintenance: queue empty, `cargo xtask ci` green and three more test runs passed; added tests for bidirectional picture rows and min/max gray power.
 Left: tests only; the Audit failure on `main` (#241) has its fix waiting in PR #242.
+
+2027-01-02 nightly maintenance: queue empty, `cargo xtask ci` green and three more test runs passed; added tests for Save G-code (`file.export_gcode`), including refused jobs leaving files alone.
+Left: tests only; PRs #225, #239, #242 and #248 are still open and may conflict with these progress notes.
