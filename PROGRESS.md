@@ -12,3 +12,6 @@ Left: nothing; if it repeats, a timeout or retry on that job is a workflow chang
 
 2027-01-01 nightly maintenance: queue empty, `cargo xtask ci` green and three more test runs passed; added tests for bidirectional picture rows and min/max gray power.
 Left: tests only; the Audit failure on `main` (#241) has its fix waiting in PR #242.
+
+2027-01-02 nightly sweep: main green (`cargo xtask ci`), audit shows only #241 (fix in #242); filed #247 and fixed it here (missing layer refused).
+Left: one further finding reported to the owner privately.

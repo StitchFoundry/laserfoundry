@@ -602,6 +602,37 @@ mod group_and_layer_tests {
         s.execute("edit.undo", &Value::Null).unwrap();
         assert_eq!(s.doc.layers[0].id, 0, "reordering is undoable");
     }
+
+    #[test]
+    fn new_shapes_text_and_pictures_refuse_a_layer_that_does_not_exist() {
+        // A shape on a missing layer is left out of the job without a word, and reopening the
+        // saved project moves it to the first layer, which then cuts it.
+        let dir = std::env::temp_dir().join(format!("lf-engine-nolayer-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = dir.join("p.png");
+        image::GrayImage::from_fn(4, 2, |x, _| image::Luma([(x * 60) as u8])).save(&png).unwrap();
+        let calls = [
+            ("shape.rectangle", json!({"width": 10, "height": 10})),
+            ("shape.ellipse", json!({"cx": 5, "cy": 5, "rx": 2, "ry": 2})),
+            ("shape.line", json!({"x1": 0, "y1": 0, "x2": 5, "y2": 5})),
+            ("shape.polygon", json!({"cx": 5, "cy": 5, "radius": 3, "sides": 6})),
+            ("shape.star", json!({"cx": 5, "cy": 5, "outer_radius": 3, "inner_radius": 1, "points": 5})),
+            ("text.create", json!({"text": "AB", "height": 10})),
+            ("file.import_image", json!({"path": png, "width": 40})),
+        ];
+        for (id, params) in calls {
+            let mut s = Session::new();
+            let mut bad = params.clone();
+            bad["layer"] = json!(999);
+            assert!(s.execute(id, &bad).is_err(), "{id} accepted layer 999");
+            assert!(s.doc.shapes.is_empty(), "{id} added a shape on a missing layer");
+            let mut good = params;
+            good["layer"] = json!(2);
+            s.execute(id, &good).unwrap();
+            assert_eq!(s.doc.shapes.iter().map(|sh| sh.layer).collect::<Vec<_>>(), vec![2], "{id}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 mod sub_layer_tests {

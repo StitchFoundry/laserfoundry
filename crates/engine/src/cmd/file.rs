@@ -7,7 +7,10 @@ use laserfoundry_geom::Affine;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{CommandSpec, parse, shapes::finite};
+use super::{
+    CommandSpec, parse,
+    shapes::{existing_layer, finite},
+};
 use crate::{EngineError, Session};
 
 /// Largest decoded image we accept, in pixels.
@@ -339,6 +342,7 @@ struct ImageParams {
 fn import_image(s: &mut Session, params: &Value) -> Result<Value, EngineError> {
     let p: ImageParams = parse(params)?;
     finite(&[p.x, p.y])?;
+    existing_layer(s, p.layer)?;
     let (mut reader, name) = match (&p.path, &p.data_base64) {
         (Some(path), _) => {
             let Some(bytes) = laserfoundry_format::read_capped(std::path::Path::new(path), MAX_IMAGE_FILE_BYTES)? else {

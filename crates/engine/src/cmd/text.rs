@@ -4,7 +4,10 @@ use laserfoundry_text::{Align, TextStyle, layout};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{CommandSpec, parse, shapes::finite};
+use super::{
+    CommandSpec, parse,
+    shapes::{existing_layer, finite},
+};
 use crate::{EngineError, Session};
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
@@ -68,6 +71,7 @@ struct CreateParams {
 fn create(s: &mut Session, params: &Value) -> Result<Value, EngineError> {
     let p: CreateParams = parse(params)?;
     finite(&[p.x, p.y])?;
+    existing_layer(s, p.layer)?;
     let defaults = TextSettings::default();
     let settings = TextSettings {
         height: p.height.unwrap_or(defaults.height),
